@@ -1,0 +1,6 @@
+{
+  "appId": "com.salem.cashier",
+  "appName": "كاشير أولاد سالم",
+  "webDir": "www",
+  "android": { "allowMixedContent": false }
+}
