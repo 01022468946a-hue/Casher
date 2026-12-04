@@ -24,19 +24,6 @@ jobs:
           s=open(p,encoding='utf-8').read()
           s=s.replace('<title>كاشير ماركت أولاد سالم</title>','<title>كاشير</title>')
           s=s.replace('ماركت أولاد سالم','كاشير')
-          def rep(a,b):
-              global s
-              if a not in s:
-                  print('WARN not found:',a[:50])
-              s=s.replace(a,b,1)
-          rep("""<div id="cBox" style="display:none;margin-bottom:7px"><input id="cName" placeholder="👤 اسم العميل (مطلوب للآجل)..." style="padding:7px"></div>""","""<div id="cBox" style="display:flex;flex-direction:column;gap:5px;margin-bottom:7px"><input id="cName" placeholder="👤 اسم العميل (مطلوب للآجل)" style="padding:7px"><input id="cPhone" type="tel" placeholder="📞 رقم الموبايل (اختياري)" style="padding:7px"><input id="cAddr" placeholder="📍 العنوان (اختياري)" style="padding:7px"></div>""")
-          rep('''onchange="document.getElementById('cBox').style.display=this.value==='آجل'?'block':'none'" ''','')
-          rep("""document.getElementById('cName').value='';""","""document.getElementById('cName').value='';document.getElementById('cPhone').value='';document.getElementById('cAddr').value='';""")
-          rep("""var cn=document.getElementById('cName').value.trim();""","""var cn=document.getElementById('cName').value.trim();var cph=document.getElementById('cPhone').value.trim();var cad=document.getElementById('cAddr').value.trim();""")
-          rep("""cn:cn,ret:0""","""cn:cn,cph:cph,cad:cad,ret:0""")
-          rep("""(i.cn?'<br><small>العميل: '+i.cn+'</small>':'')""","""(i.cn?'<br><small>العميل: '+i.cn+'</small>':'')+(i.cph?'<br><small>ت: '+i.cph+'</small>':'')+(i.cad?'<br><small>العنوان: '+i.cad+'</small>':'')""")
-          rep("""(i.cn?'<small>👤 '+i.cn+'</small>':'')""","""(i.cn?'<small>👤 '+i.cn+(i.cph?' • 📞 '+i.cph:'')+'</small>':'')""")
-          rep("""'<small>'+i.num+' • '+i.pm+'</small>'+i.items.map""","""'<small>'+i.num+' • '+i.pm+'</small>'+(i.cn?'<br><small>👤 '+i.cn+'</small>':'')+(i.cph?'<br><small>📞 '+i.cph+'</small>':'')+(i.cad?'<br><small>📍 '+i.cad+'</small>':'')+i.items.map""")
           s=re.sub(r'var memP = \[.*?\];','var memP = [];',s,count=1,flags=re.S)
           open(p,'w',encoding='utf-8').write(s)
           EOF3
@@ -61,75 +48,12 @@ jobs:
           }
           window.expCSV=function(){
             if(!I.length)return alert('لا توجد بيانات');
-            var csv='\uFEFFرقم الفاتورة,التاريخ,الدفع,العميل,الموبايل,العنوان,الإجمالي,الربح,الحالة\n'+I.map(function(i){return i.num+',"'+new Date(i.date).toLocaleString('ar-EG')+'",'+i.pm+',"'+(i.cn||'')+'","'+(i.cph||'')+'","'+(i.cad||'')+'",'+i.tot+','+i.prof+','+(i.ret?'مرتجع':'مكتملة');}).join('\n');
+            var csv='\uFEFFرقم الفاتورة,التاريخ,الدفع,العميل,الإجمالي,الربح,الحالة\n'+I.map(function(i){return i.num+',"'+new Date(i.date).toLocaleString('ar-EG')+'",'+i.pm+',"'+(i.cn||'')+'",'+i.tot+','+i.prof+','+(i.ret?'مرتجع':'مكتملة');}).join('\n');
             saveFile('sales_salem.csv',csv,'text/csv;charset=utf-8;');
           };
           window.bakJSON=function(){
             saveFile('backup_salem_v3.json',JSON.stringify({P:P,I:I,S:S}),'application/json');
           };
-          function norm(n){return String(n||'').replace(/\s+/g,' ').trim().toLowerCase();}
-          function dig(p){var d=String(p||'').replace(/\D/g,'');return d.length>10?d.slice(-10):d;}
-          function dirx(){
-            var byN={},byP={},all=[];
-            for(var k=I.length-1;k>=0;k--){
-              var v=I[k],nn=norm(v.cn),dp=dig(v.cph);
-              if(!nn&&!dp)continue;
-              var c=(nn&&byN[nn])||(dp&&byP[dp]);
-              if(!c){c={n:'',p:'',a:''};all.push(c);}
-              if(v.cn)c.n=v.cn;if(v.cph)c.p=v.cph;if(v.cad)c.a=v.cad;
-              if(nn)byN[nn]=c;if(dp)byP[dp]=c;
-            }
-            return {byN:byN,byP:byP,all:all};
-          }
-          function backfill(){
-            var d=dirx(),ch=false;
-            for(var k=0;k<I.length;k++){
-              var v=I[k],nn=norm(v.cn),dp=dig(v.cph);
-              var c=(nn&&d.byN[nn])||(dp&&d.byP[dp]);
-              if(!c)continue;
-              if(!v.cn&&c.n){v.cn=c.n;ch=true;}
-              if(!v.cph&&c.p){v.cph=c.p;ch=true;}
-              if(!v.cad&&c.a){v.cad=c.a;ch=true;}
-            }
-            if(ch&&typeof sv==='function')sv();
-          }
-          function fillLists(){
-            var d=dirx(),dn=document.getElementById('custNames'),dp=document.getElementById('custPhones');
-            if(!dn||!dp)return;
-            dn.innerHTML='';dp.innerHTML='';
-            d.all.forEach(function(c){
-              if(c.n){var o=document.createElement('option');o.value=c.n;if(c.p)o.label=c.p;dn.appendChild(o);}
-              if(c.p){var q=document.createElement('option');q.value=c.p;if(c.n)q.label=c.n;dp.appendChild(q);}
-            });
-          }
-          function auto(from){
-            var n=document.getElementById('cName'),p=document.getElementById('cPhone'),a=document.getElementById('cAddr');
-            var d=dirx(),c=null;
-            if(from==='n'){c=d.byN[norm(n.value)];}else{var k=dig(p.value);if(k.length>=7)c=d.byP[k];}
-            if(!c)return;
-            if(!n.value.trim()&&c.n)n.value=c.n;
-            if(!p.value.trim()&&c.p)p.value=c.p;
-            if(!a.value.trim()&&c.a)a.value=c.a;
-          }
-          function initCust(){
-            var n=document.getElementById('cName'),p=document.getElementById('cPhone');
-            if(!n||!p)return;
-            var dn=document.createElement('datalist');dn.id='custNames';
-            var dp=document.createElement('datalist');dp.id='custPhones';
-            document.body.appendChild(dn);document.body.appendChild(dp);
-            n.setAttribute('list','custNames');p.setAttribute('list','custPhones');p.setAttribute('inputmode','tel');
-            n.addEventListener('focus',fillLists);p.addEventListener('focus',fillLists);
-            n.addEventListener('change',function(){auto('n');});
-            n.addEventListener('blur',function(){auto('n');});
-            n.addEventListener('input',function(e){if(!e.inputType||e.inputType==='insertReplacementText')auto('n');});
-            p.addEventListener('change',function(){auto('p');});
-            p.addEventListener('blur',function(){auto('p');});
-            p.addEventListener('input',function(e){if(!e.inputType||e.inputType==='insertReplacementText'||dig(p.value).length>=10)auto('p');});
-            ['rInv','vInv','prt'].forEach(function(f){var o=window[f];if(typeof o==='function')window[f]=function(){backfill();return o.apply(this,arguments);};});
-            var os=window.sell;if(typeof os==='function')window.sell=function(){var r=os.apply(this,arguments);backfill();fillLists();return r;};
-            backfill();fillLists();
-          }
-          initCust();
           try{if(!localStorage.getItem('cashier_setup_done')){localStorage.setItem('cashier_setup_done','1');setTimeout(function(){if(typeof openSet==='function'){openSet();var n=document.getElementById('sN');if(n&&n.value==='كاشير')n.value='';}},500);}}catch(e){}
           })();
           EOF2
