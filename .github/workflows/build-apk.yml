@@ -14,6 +14,37 @@ jobs:
           mkdir -p www android-overrides
           mv index.html www/index.html
           mv MainActivity.java android-overrides/MainActivity.java
+      - name: Patch export and backup
+        run: |
+          cat > www/patch.js <<'EOF2'
+          (function(){
+          function nat(){return !!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());}
+          function saveFile(name,text,mime){
+            var CP=window.Capacitor&&Capacitor.Plugins;
+            if(nat()&&CP&&CP.Filesystem&&CP.Share){
+              CP.Filesystem.writeFile({path:name,data:text,directory:'CACHE',encoding:'utf8'}).then(function(r){
+                return CP.Share.share({title:name,dialogTitle:'حفظ / إرسال الملف',url:r.uri});
+              }).catch(function(e){
+                var m=String((e&&e.message)||e||'');
+                if(m.toLowerCase().indexOf('cancel')>-1)return;
+                alert('تعذر حفظ الملف: '+m);
+              });
+              return;
+            }
+            var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:mime}));a.download=name;a.click();
+          }
+          window.expCSV=function(){
+            if(!I.length)return alert('لا توجد بيانات');
+            var csv='\uFEFFرقم الفاتورة,التاريخ,الدفع,العميل,الإجمالي,الربح,الحالة\n'+I.map(function(i){return i.num+',"'+new Date(i.date).toLocaleString('ar-EG')+'",'+i.pm+',"'+(i.cn||'')+'",'+i.tot+','+i.prof+','+(i.ret?'مرتجع':'مكتملة');}).join('\n');
+            saveFile('sales_salem.csv',csv,'text/csv;charset=utf-8;');
+          };
+          window.bakJSON=function(){
+            saveFile('backup_salem_v3.json',JSON.stringify({P:P,I:I,S:S}),'application/json');
+          };
+          })();
+          EOF2
+          sed -i 's#</body>#<script src="patch.js"></script></body>#' www/index.html
+          sed -i 's#accept=".json"#accept="*/*"#' www/index.html
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -22,6 +53,7 @@ jobs:
           distribution: temurin
           java-version: 17
       - run: npm install
+      - run: npm install @capacitor/filesystem@6 @capacitor/share@6
       - run: npx cap add android
       - name: Apply overrides
         run: |
