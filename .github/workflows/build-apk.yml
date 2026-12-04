@@ -14,6 +14,31 @@ jobs:
           mkdir -p www android-overrides
           mv index.html www/index.html
           mv MainActivity.java android-overrides/MainActivity.java
+          sed -i 's/com\.salem\.cashier/com.kashir.app/' capacitor.config.json android-overrides/MainActivity.java
+          sed -i 's/"appName": ".*"/"appName": "كاشير"/' capacitor.config.json
+      - name: Make app generic
+        run: |
+          python3 - <<'EOF3'
+          import re
+          p='www/index.html'
+          s=open(p,encoding='utf-8').read()
+          s=s.replace('<title>كاشير ماركت أولاد سالم</title>','<title>كاشير</title>')
+          s=s.replace('ماركت أولاد سالم','كاشير')
+          def rep(a,b):
+              global s
+              if a not in s:
+                  print('WARN not found:',a[:50])
+              s=s.replace(a,b,1)
+          rep("""<div id="cBox" style="display:none;margin-bottom:7px"><input id="cName" placeholder="👤 اسم العميل (مطلوب للآجل)..." style="padding:7px"></div>""","""<div id="cBox" style="display:flex;flex-direction:column;gap:5px;margin-bottom:7px"><input id="cName" placeholder="👤 اسم العميل (مطلوب للآجل)" style="padding:7px"><input id="cPhone" type="tel" placeholder="📞 رقم الموبايل (اختياري)" style="padding:7px"><input id="cAddr" placeholder="📍 العنوان (اختياري)" style="padding:7px"></div>""")
+          rep('''onchange="document.getElementById('cBox').style.display=this.value==='آجل'?'block':'none'" ''','')
+          rep("""document.getElementById('cName').value='';""","""document.getElementById('cName').value='';document.getElementById('cPhone').value='';document.getElementById('cAddr').value='';""")
+          rep("""var cn=document.getElementById('cName').value.trim();""","""var cn=document.getElementById('cName').value.trim();var cph=document.getElementById('cPhone').value.trim();var cad=document.getElementById('cAddr').value.trim();""")
+          rep("""cn:cn,ret:0""","""cn:cn,cph:cph,cad:cad,ret:0""")
+          rep("""(i.cn?'<br><small>العميل: '+i.cn+'</small>':'')""","""(i.cn?'<br><small>العميل: '+i.cn+'</small>':'')+(i.cph?'<br><small>ت: '+i.cph+'</small>':'')+(i.cad?'<br><small>العنوان: '+i.cad+'</small>':'')""")
+          rep("""'<small>'+i.num+' • '+i.pm+'</small>'+i.items.map""","""'<small>'+i.num+' • '+i.pm+'</small>'+(i.cn?'<br><small>👤 '+i.cn+'</small>':'')+(i.cph?'<br><small>📞 '+i.cph+'</small>':'')+(i.cad?'<br><small>📍 '+i.cad+'</small>':'')+i.items.map""")
+          s=re.sub(r'var memP = \[.*?\];','var memP = [];',s,count=1,flags=re.S)
+          open(p,'w',encoding='utf-8').write(s)
+          EOF3
       - name: Patch export and backup
         run: |
           cat > www/patch.js <<'EOF2'
@@ -35,12 +60,13 @@ jobs:
           }
           window.expCSV=function(){
             if(!I.length)return alert('لا توجد بيانات');
-            var csv='\uFEFFرقم الفاتورة,التاريخ,الدفع,العميل,الإجمالي,الربح,الحالة\n'+I.map(function(i){return i.num+',"'+new Date(i.date).toLocaleString('ar-EG')+'",'+i.pm+',"'+(i.cn||'')+'",'+i.tot+','+i.prof+','+(i.ret?'مرتجع':'مكتملة');}).join('\n');
+            var csv='\uFEFFرقم الفاتورة,التاريخ,الدفع,العميل,الموبايل,العنوان,الإجمالي,الربح,الحالة\n'+I.map(function(i){return i.num+',"'+new Date(i.date).toLocaleString('ar-EG')+'",'+i.pm+',"'+(i.cn||'')+'","'+(i.cph||'')+'","'+(i.cad||'')+'",'+i.tot+','+i.prof+','+(i.ret?'مرتجع':'مكتملة');}).join('\n');
             saveFile('sales_salem.csv',csv,'text/csv;charset=utf-8;');
           };
           window.bakJSON=function(){
             saveFile('backup_salem_v3.json',JSON.stringify({P:P,I:I,S:S}),'application/json');
           };
+          try{if(!localStorage.getItem('cashier_setup_done')){localStorage.setItem('cashier_setup_done','1');setTimeout(function(){if(typeof openSet==='function'){openSet();var n=document.getElementById('sN');if(n&&n.value==='كاشير')n.value='';}},500);}}catch(e){}
           })();
           EOF2
           sed -i 's#</body>#<script src="patch.js"></script></body>#' www/index.html
@@ -57,7 +83,7 @@ jobs:
       - run: npx cap add android
       - name: Apply overrides
         run: |
-          cp android-overrides/MainActivity.java android/app/src/main/java/com/salem/cashier/MainActivity.java
+          cp android-overrides/MainActivity.java android/app/src/main/java/com/kashir/app/MainActivity.java
           sed -i 's/minSdkVersion = .*/minSdkVersion = 23/' android/variables.gradle
           sed -i 's#</application>#    <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="barcode_ui"/>\n    </application>#' android/app/src/main/AndroidManifest.xml
       - run: npx cap sync android
