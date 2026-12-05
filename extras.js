@@ -16,21 +16,22 @@ function bitsOf(code){
 }
 window.__ean13bits=bitsOf;
 function svgOf(code){
-  var b=bitsOf(code),q=9,h=50,rects='',i=0;
+  var b=bitsOf(code),q=9,h=46,rects='',i=0;
   while(i<b.length){
     if(b.charAt(i)==='1'){
       var j=i;while(j<b.length&&b.charAt(j)==='1')j++;
       var guard=(i<3||(i>=45&&i<50)||i>=92);
-      rects+='<rect x="'+(q+i)+'" y="2" width="'+(j-i)+'" height="'+(guard?h+5:h)+'" fill="#000"/>';
+      rects+='<rect x="'+(q+i)+'" y="2" width="'+(j-i)+'" height="'+(guard?h+6:h)+'" fill="#000"/>';
       i=j;
     }else i++;
   }
-  var t='font-family="monospace" font-size="9" font-weight="700" lengthAdjust="spacing"';
-  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 113 66" style="width:100%;max-width:210px;background:#fff">'
-    +rects
-    +'<text x="2" y="63" '+t+'>'+code.charAt(0)+'</text>'
-    +'<text x="'+(q+3)+'" y="63" textLength="42" '+t+'>'+code.slice(1,7)+'</text>'
-    +'<text x="'+(q+50)+'" y="63" textLength="42" '+t+'>'+code.slice(7)+'</text></svg>';
+  var t='y="62" text-anchor="middle" direction="ltr" font-family="Courier New,monospace" font-size="11" font-weight="700"';
+  var txt='<text x="4" '+t+'>'+code.charAt(0)+'</text>',k;
+  for(k=0;k<6;k++)txt+='<text x="'+(q+3+7*k+3.5)+'" '+t+'>'+code.charAt(1+k)+'</text>';
+  for(k=0;k<6;k++)txt+='<text x="'+(q+50+7*k+3.5)+'" '+t+'>'+code.charAt(7+k)+'</text>';
+  return '<svg xmlns="http://www.w3.org/2000/svg" direction="ltr" viewBox="0 0 113 66" style="display:block;direction:ltr;width:100%;height:auto;background:#fff">'
+    +'<rect x="0" y="0" width="113" height="66" fill="#fff"/>'
+    +rects+txt+'</svg>';
 }
 function nextCode(){
   var used={};
@@ -46,7 +47,7 @@ function gid(x){return document.getElementById(x);}
 function showPrev(){
   var box=gid('bcPrev'),b=gid('fB');if(!box||!b)return;
   var c=b.value.trim();
-  if(isEAN(c)){gid('bcSvg').innerHTML=svgOf(c);box.style.display='block';}
+  if(isEAN(c)){gid('bcSvg').innerHTML='<div style="max-width:340px;margin:0 auto">'+svgOf(c)+'</div>';box.style.display='block';}
   else{box.style.display='none';gid('bcSvg').innerHTML='';}
 }
 window.genBarcode=function(){
@@ -59,8 +60,9 @@ window.printSticker=function(){
   if(!isEAN(code))return alert('الكود لازم يكون EAN-13 صحيح. اضغط توليد.');
   var nm=gid('fN').value.trim()||'منتج',pr=gid('fP').value;
   var cp=Math.max(1,Math.min(100,parseInt(gid('bcCopies').value)||1));
-  var one='<div style="text-align:center;padding:4px 2px;page-break-after:always;font-family:sans-serif;color:#000"><div style="font-size:11px;font-weight:700;line-height:1.2">'+esc(nm)+'</div>'+svgOf(code)+(pr?'<div style="font-size:12px;font-weight:800">'+esc(pr)+' ج.م</div>':'')+'</div>';
-  var pa=gid('pa');pa.style.maxWidth='50mm';pa.innerHTML=new Array(cp+1).join(one);
+  var w=Math.max(25,Math.min(80,parseInt(gid('bcW').value)||50));
+  var one='<div style="text-align:center;padding:2mm 1mm;page-break-after:always;font-family:sans-serif;color:#000"><div style="font-size:13px;font-weight:700;line-height:1.25;margin-bottom:1mm">'+esc(nm)+'</div>'+svgOf(code)+(pr?'<div style="font-size:16px;font-weight:800;margin-top:1mm">'+esc(pr)+' ج.م</div>':'')+'</div>';
+  var pa=gid('pa');pa.style.maxWidth=w+'mm';pa.innerHTML=new Array(cp+1).join(one);
   setTimeout(function(){window.print();},150);
 };
 var scan=document.querySelector('button[onclick*="toggleCam(\'prod\')"]');
@@ -73,7 +75,7 @@ var fN=gid('fN');
 if(fN&&!gid('bcPrev')){
   var d=document.createElement('div');d.id='bcPrev';
   d.style.cssText='display:none;text-align:center;border:1px dashed #e2e8f0;border-radius:9px;padding:8px;margin-bottom:7px';
-  d.innerHTML='<div id="bcSvg"></div><div style="display:flex;gap:6px;justify-content:center;align-items:center;margin-top:6px"><input type="number" id="bcCopies" value="1" min="1" max="100" style="width:70px;padding:6px"><button class="btn sm bp" id="bcPrint">🏷️ طباعة استيكر</button></div>';
+  d.innerHTML='<div id="bcSvg"></div><div style="display:flex;gap:8px;justify-content:center;align-items:center;margin-top:8px;flex-wrap:wrap"><label style="font-size:.75rem">عدد<input type="number" id="bcCopies" value="1" min="1" max="100" style="width:64px;padding:6px;margin-right:4px"></label><label style="font-size:.75rem">عرض (مم)<input type="number" id="bcW" value="50" min="25" max="80" style="width:64px;padding:6px;margin-right:4px"></label><button class="btn sm bp" id="bcPrint">🏷️ طباعة استيكر</button></div>';
   fN.parentNode.insertBefore(d,fN);
   gid('bcPrint').onclick=window.printSticker;
 }
