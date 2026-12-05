@@ -14,6 +14,7 @@ jobs:
           mkdir -p www android-overrides
           mv index.html www/index.html
           mv MainActivity.java android-overrides/MainActivity.java
+          if [ -f extras.js ]; then mv extras.js www/extras.js; else touch www/extras.js; fi; sed -i 's#</body>#<script src="extras.js"></script></body>#' www/index.html
           sed -i 's/com\.salem\.cashier/com.kashir.app/' capacitor.config.json android-overrides/MainActivity.java
           sed -i 's/"appName": ".*"/"appName": "كاشير"/' capacitor.config.json
           cat > android-overrides/MainActivity.java <<'EOF5'
